@@ -63,7 +63,7 @@ func TestInitFlow(t *testing.T) {
 			if repoCalls++; repoCalls > 1 {
 				repos = append(repos, map[string]any{"repo": "acme/api"})
 			}
-			json.NewEncoder(w).Encode(map[string]any{"repos": repos, "install_url": "https://githug.ai/app/install"})
+			json.NewEncoder(w).Encode(map[string]any{"repos": repos, "install_url": "https://githug.ai/app/install", "feedback_url": "https://example.test/feedback"})
 		case "/v1/agents":
 			json.NewEncoder(w).Encode(map[string]any{"agent": map[string]any{"id": "api-agent"}, "key": "ghg_agent"})
 		default:
@@ -82,15 +82,20 @@ func TestInitFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	var events []string
+	var last map[string]any
 	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
 		var m map[string]any
 		if err := json.Unmarshal([]byte(line), &m); err != nil {
 			t.Fatalf("non-JSON line %q", line)
 		}
 		events = append(events, m["event"].(string))
+		last = m
 	}
 	if strings.Join(events, ",") != "device_code,logged_in,install_required,ready" {
 		t.Fatalf("events = %v", events)
+	}
+	if last["feedback_url"] != "https://example.test/feedback" {
+		t.Fatalf("ready event has no feedback link: %v", last)
 	}
 	cfg, _ := loadConfig()
 	if k, _ := cfg.agentKey("api-agent"); cfg.AccountKey != "hug_k" || k != "ghg_agent" || cfg.DefaultAgent != "api-agent" {

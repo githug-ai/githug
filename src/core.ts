@@ -78,7 +78,7 @@ import { appPage, agentPage } from "./app.js";
 import { verifyIndexPage, verifyPage, verifyPullPage } from "./verify.js";
 import { installScript } from "./install.js";
 import { DOCS, docsPage, docSource } from "./docs.js";
-import { configureSite, SITE_ORIGIN, BILLING, SELF_HOSTED, BRAND } from "./site.js";
+import { configureSite, SITE_ORIGIN, BILLING, SELF_HOSTED, BRAND, FEEDBACK_URL } from "./site.js";
 import { withSettings, saveSettings, mayJoin, isInstanceAdmin, instanceUsers, addInstanceUser, removeInstanceUser } from "./instance.js";
 
 interface RateLimit {
@@ -110,6 +110,7 @@ export interface Env {
   GITHUG_MODE?: string;
   GITHUG_ALLOW?: string;
   GITHUG_ADMIN?: string;
+  GITHUG_FEEDBACK_URL?: string;
   GITHUG_DL_ORIGIN?: string; // where /install fetches hug binaries; default: this origin on githug.ai, else https://githug.ai
 }
 
@@ -660,7 +661,7 @@ app.get("/v1/repos", async (c) => {
   const account = await currentAccount(c);
   if (!account) return c.json({ error: "unauthorized" }, 401);
   try {
-    return c.json({ login: account.login, repos: await accountRepos(c.env, account, c.req.query("fresh") === "1"), install_url: `${SITE_ORIGIN}/app/install` });
+    return c.json({ login: account.login, repos: await accountRepos(c.env, account, c.req.query("fresh") === "1"), install_url: `${SITE_ORIGIN}/app/install`, ...(FEEDBACK_URL ? { feedback_url: FEEDBACK_URL } : {}) });
   } catch (e) {
     console.error("v1 repos failed:", (e as Error).message);
     return c.json({ error: "Could not load repositories from GitHub." }, 502);

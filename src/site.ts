@@ -10,6 +10,8 @@
  *   GITHUG_ALLOW         ana,acme                    self-hosted: GitHub logins, or orgs whose
  *                                                    members with push may sign in
  *   GITHUG_ADMIN         ana                         self-hosted: the instance admin's login
+ *   GITHUG_FEEDBACK_URL  https://…                   where `hug init` points people for feedback
+ *                                                    (githug.ai: a new issue; self-hosted: none)
  *
  * Exported as live bindings (`export let`): configureSite() runs on every request and cron
  * from the Worker's env, and every importer sees the current values.
@@ -20,6 +22,10 @@ export let AGENT_DOMAIN = "agents.githug.ai";
 export let BRAND = "githug";
 export let SELF_HOSTED = false;
 
+/** Where hug points a newly set-up human for "how's it going?". "" shows nothing. */
+export const HOSTED_FEEDBACK_URL = "https://github.com/githug-ai/githug/issues/new?title=Feedback%3A%20";
+export let FEEDBACK_URL = HOSTED_FEEDBACK_URL;
+
 /** Shadow billing (M3.1). githug.ai only. */
 export let BILLING = true;
 
@@ -28,6 +34,7 @@ export interface SiteEnv {
   GITHUG_AGENT_DOMAIN?: string;
   GITHUG_BRAND?: string;
   GITHUG_MODE?: string;
+  GITHUG_FEEDBACK_URL?: string;
 }
 
 /** Applies the env; `requestOrigin` is the fallback origin on a self-host without GITHUG_ORIGIN. */
@@ -38,6 +45,7 @@ export function configureSite(env: SiteEnv, requestOrigin?: string): void {
   AGENT_DOMAIN = (env.GITHUG_AGENT_DOMAIN || (SELF_HOSTED ? `agents.${new URL(origin).hostname}` : "agents.githug.ai")).toLowerCase();
   BRAND = env.GITHUG_BRAND || "githug";
   BILLING = !SELF_HOSTED;
+  FEEDBACK_URL = env.GITHUG_FEEDBACK_URL ?? (SELF_HOSTED ? "" : HOSTED_FEEDBACK_URL);
 }
 
 /** The brand as a GitHub-name-safe slug: "<agent>-<slug>" App names. */
