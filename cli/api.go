@@ -94,9 +94,10 @@ type repo struct {
 }
 
 type reposReply struct {
-	Login      string `json:"login"`
-	Repos      []repo `json:"repos"`
-	InstallURL string `json:"install_url"`
+	Login       string `json:"login"`
+	Repos       []repo `json:"repos"`
+	InstallURL  string `json:"install_url"`
+	FeedbackURL string `json:"feedback_url,omitempty"`
 }
 
 type agent struct {

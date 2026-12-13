@@ -273,7 +273,8 @@ func cmdInit(args []string) error {
 	if !agentRE.MatchString(name) {
 		return fmt.Errorf("--agent must be lowercase letters, digits and dashes")
 	}
-	if err := waitForRepo(cfg, c, o, *repoF, *wait); err != nil {
+	feedback, err := waitForRepo(cfg, c, o, *repoF, *wait)
+	if err != nil {
 		return err
 	}
 	if _, ok := cfg.Agents[name]; ok {
@@ -299,19 +300,36 @@ func cmdInit(args []string) error {
 		if err := cmdSetup([]string{"--agent", name, "--repo", *repoF}); err != nil {
 			fmt.Fprintln(stderr, "  hug setup:", err)
 		} else {
-			o.event("ready", map[string]any{"login": cfg.Login, "agent": name, "repo": *repoF, "setup": true, "next": "git push and `hug pr create` work as the agent"},
-				fmt.Sprintf("  Agent %s is ready on %s. git push and `hug pr create` now work as the agent.", name, *repoF))
+			o.event("ready", withFeedback(map[string]any{"login": cfg.Login, "agent": name, "repo": *repoF, "setup": true, "next": "git push and `hug pr create` work as the agent"}, feedback),
+				fmt.Sprintf("  Agent %s is ready on %s. git push and `hug pr create` now work as the agent.", name, *repoF)+feedbackLine(feedback))
 			return nil
 		}
 	}
-	o.event("ready", map[string]any{"login": cfg.Login, "agent": name, "repo": *repoF, "next": "in a clone: hug setup (or eval \"$(hug env)\")"},
-		fmt.Sprintf("  Agent %s is ready on %s.\n  Next, in a clone of it: hug setup", name, *repoF))
+	o.event("ready", withFeedback(map[string]any{"login": cfg.Login, "agent": name, "repo": *repoF, "next": "in a clone: hug setup (or eval \"$(hug env)\")"}, feedback),
+		fmt.Sprintf("  Agent %s is ready on %s.\n  Next, in a clone of it: hug setup", name, *repoF)+feedbackLine(feedback))
 	return nil
 }
 
+// withFeedback adds the instance's feedback link to a JSON "ready" event, so an agent
+// driving hug can pass "how's it going?" on to its human.
+func withFeedback(fields map[string]any, url string) map[string]any {
+	if url != "" {
+		fields["feedback_url"] = url
+		fields["feedback"] = "Stuck, or something missing? Tell us: " + url
+	}
+	return fields
+}
+
+func feedbackLine(url string) string {
+	if url == "" {
+		return ""
+	}
+	return "\n  Stuck, or something missing? Tell us: " + url
+}
+
 // waitForRepo returns once the App is installed on repo for this account, asking the
-// human to install it (and polling) if it isn't yet.
-func waitForRepo(cfg *Config, c *client, o out, repoName string, wait time.Duration) error {
+// human to install it (and polling) if it isn't yet. It returns the instance's feedback link.
+func waitForRepo(cfg *Config, c *client, o out, repoName string, wait time.Duration) (string, error) {
 	deadline := time.Now().Add(wait)
 	asked := false
 	for {
@@ -321,11 +339,11 @@ func waitForRepo(cfg *Config, c *client, o out, repoName string, wait time.Durat
 			path += "?fresh=1"
 		}
 		if _, err := c.do("GET", path, cfg.AccountKey, nil, &r); err != nil {
-			return err
+			return "", err
 		}
 		for _, x := range r.Repos {
 			if strings.EqualFold(x.Repo, repoName) {
-				return nil
+				return r.FeedbackURL, nil
 			}
 		}
 		if !asked {
@@ -336,7 +354,7 @@ func waitForRepo(cfg *Config, c *client, o out, repoName string, wait time.Durat
 			asked = true
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("githug is not installed on %s yet; install it and run again", repoName)
+			return "", fmt.Errorf("githug is not installed on %s yet; install it and run again", repoName)
 		}
 		time.Sleep(5 * time.Second)
 	}
@@ -485,7 +503,7 @@ func cmdAgentAddRepo(args []string) error {
 	}
 	o := out{*asJSON}
 	for _, r := range repos {
-		if err := waitForRepo(cfg, c, o, r, *wait); err != nil {
+		if _, err := waitForRepo(cfg, c, o, r, *wait); err != nil {
 			return err
 		}
 	}

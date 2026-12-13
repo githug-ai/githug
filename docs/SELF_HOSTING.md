@@ -110,6 +110,7 @@ The verify Action takes `githug-url: https://<your-instance>`.
 | `GITHUG_ALLOW` | empty | Logins/orgs that may sign in (see above) |
 | `GITHUG_AGENT_DOMAIN` | `agents.<host>` | Domain of agent commit emails |
 | `GITHUG_BRAND` | `githug` | Suffix of agent App names (`<agent>-<brand>`) and PR footers |
+| `GITHUG_FEEDBACK_URL` | empty (githug.ai: a new issue on githug-ai/githug) | Link `hug init` shows once an agent is ready, for "how's it going?" |
 | `GITHUG_DL_ORIGIN` | `https://githug.ai` | Where `/install` downloads hug binaries |
 | `GATEWAY_ENC_KEY` | generated (container) | 32 bytes, base64 |
 | `IP_HASH_SALT` | `GATEWAY_ENC_KEY` | Keys the hash of requester IPs in the audit log |
